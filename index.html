@@ -1,0 +1,68 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Подобие треугольников</title><style>*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#FBFAF6;color:#17262D}
+header{padding:26px 20px 12px;border-bottom:1px solid #E4E0D6}h1{margin:0 0 6px;font-size:26px}.sub{color:#5b6b73;font-size:14px}
+main{max-width:940px;margin:0 auto;padding:18px}
+h2{font-size:20px;margin:24px 0 10px;color:#17697F}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+button{font:inherit;cursor:pointer;border:1px solid #E4E0D6;background:#fff;border-radius:10px;padding:7px 12px}
+button:hover{border-color:#B8471C;color:#B8471C}button.on{background:#17262D;color:#fff;border-color:#17262D}
+.card{background:#fff;border:1px solid #E4E0D6;border-radius:12px;padding:14px;margin-bottom:10px}
+.q{font-size:15px;margin-bottom:8px}.opts{display:flex;flex-direction:column;gap:6px}.opts button{text-align:left}
+.fb{font-size:14px;margin-top:8px;display:none;background:#f4f2ec;border-radius:8px;padding:8px 10px}.fb.show{display:block}
+.ok{color:#2E7D5B;font-weight:600}.bad{color:#B8471C;font-weight:600}
+input{font:inherit;padding:8px 10px;border:1px solid #E4E0D6;border-radius:10px;background:#fff}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+canvas{display:block;margin:0 auto;background:#fff;border:1px solid #E4E0D6;border-radius:12px}
+.score{font-size:14px;color:#5b6b73;margin:6px 0 12px}.score b{color:#17262D}</style></head>
+<body><header><h1>Подобие треугольников</h1><div class="sub">3 признака подобия, интерактивный масштаб, задачи с проверкой.</div></header>
+<main><div class="tabs" id="tabs"></div><div id="content"></div></main>
+<script>
+var SIGNS=[
+ ['1-й признак (по двум углам)','Если два угла одного треугольника равны двум углам другого, то треугольники подобны.'],
+ ['2-й признак (по двум сторонам и углу)','Если две стороны одного треугольника пропорциональны двум сторонам другого и углы между ними равны, то треугольники подобны.'],
+ ['3-й признак (по трём сторонам)','Если три стороны одного треугольника пропорциональны трём сторонам другого, то треугольники подобны.']
+];
+var TASKS=[
+ {q:'Стороны треугольника 3, 4, 5. Подобный ему имеет стороны 6, 8, 10. Во сколько раз увеличен?',a:2,u:'раз',sol:'6/3 = 8/4 = 10/5 = 2.'},
+ {q:'Коэффициент подобия k = 3. Во сколько раз увеличилась площадь?',a:9,u:'раз',sol:'S₂/S₁ = k² = 9.'},
+ {q:'Стороны 5 и 7, угол между ними 40°. Подобный: 10 и 14, угол 40°. Какой признак?',a:2,u:'',sol:'Две стороны пропорциональны (×2) и угол между ними равен → 2-й признак.'},
+ {q:'Углы 30°, 60°, 90° и 30°, 60°, 90°. Подобны?',a:1,u:'',sol:'Два угла равны → 1-й признак. Подобны.'}
+];
+var tabs=document.getElementById('tabs'),content=document.getElementById('content');
+var tabsData=['Признаки','Масштаб','Задачи'];var cur=0;
+function renderTabs(){tabs.innerHTML='';tabsData.forEach(function(n,i){var b=document.createElement('button');b.textContent=n;b.className=(i===cur?'on':'');b.onclick=function(){cur=i;render();};tabs.appendChild(b);});}
+function render(){renderTabs();var c=content;c.innerHTML='';
+ if(cur===0){var d=document.createElement('div');d.innerHTML='<h2>Три признака подобия</h2>';
+  SIGNS.forEach(function(s){var x=document.createElement('div');x.className='card';x.innerHTML='<b>'+s[0]+'</b><div style="font-size:15px;margin-top:4px">'+s[1]+'</div>';d.appendChild(x);});
+  var note=document.createElement('div');note.className='card';note.innerHTML='<b>Важно:</b> подобные треугольники имеют равные углы и пропорциональные стороны. Отношение площадей = квадрат коэффициента подобия.';d.appendChild(note);c.appendChild(d);}
+ else if(cur===1){var d=document.createElement('div');d.innerHTML='<h2>Масштаб: слайдер</h2>';
+  var row=document.createElement('div');row.className='row';row.style.justifyContent='center';
+  row.innerHTML='<label>k = <input id="k" type="range" min="0.5" max="2.5" step="0.1" value="1" style="width:180px"> <span id="kv">1.0</span></label>';
+  d.appendChild(row);
+  var cv=document.createElement('canvas');cv.width=420;cv.height=240;d.appendChild(cv);
+  var ctx=cv.getContext('2d');
+  function draw(){var k=parseFloat(document.getElementById('k').value);document.getElementById('kv').textContent=k.toFixed(1);
+   ctx.clearRect(0,0,420,240);
+   // треугольник 1 (базовый): (40,200)-(140,200)-(90,60)
+   var p1=[[40,200],[140,200],[90,60]];
+   ctx.strokeStyle='#17262D';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p1[0][0],p1[0][1]);ctx.lineTo(p1[1][0],p1[1][1]);ctx.lineTo(p1[2][0],p1[2][1]);ctx.closePath();ctx.stroke();
+   // треугольник 2: масштабируем вокруг центра (300,140)
+   var p2=p1.map(function(p){return [300+(p[0]-90)*k,140+(p[1]-140)*k];});
+   ctx.strokeStyle='#B8471C';ctx.beginPath();ctx.moveTo(p2[0][0],p2[0][1]);ctx.lineTo(p2[1][0],p2[1][1]);ctx.lineTo(p2[2][0],p2[2][1]);ctx.closePath();ctx.stroke();
+   ctx.fillStyle='#17262D';ctx.font='13px sans-serif';ctx.fillText('k = 1',40,225);
+   ctx.fillStyle='#B8471C';ctx.fillText('k = '+k.toFixed(1),300,225);}
+  document.getElementById('k').oninput=draw;draw();
+  var note=document.createElement('div');note.className='card';note.style.marginTop='12px';note.innerHTML='Двигай слайдер: форма остаётся, размеры меняются. Отношение сторон всегда k, отношение площадей — k².';d.appendChild(note);c.appendChild(d);}
+ else{var d=document.createElement('div');d.innerHTML='<h2>Задачи</h2>';var done=0;
+  TASKS.forEach(function(t,i){var x=document.createElement('div');x.className='card';
+   x.innerHTML='<div class="q"><b>'+(i+1)+'.</b> '+t.q+'</div><div class="row"><input placeholder="ответ" size="6"><span style="color:#5b6b73;font-size:14px">'+t.u+'</span><button>Проверить</button><button class="sol">Решение</button></div><div class="fb"></div>';
+   var inp=x.querySelector('input'),fb=x.querySelector('.fb'),btns=x.querySelectorAll('button');
+   btns[0].onclick=function(){var v=parseFloat(inp.value.replace(',','.'));if(isNaN(v)){fb.textContent='Введи число.';fb.classList.add('show');return;}
+    if(Math.abs(v-t.a)<1e-6){fb.innerHTML='<span class="ok">Верно!</span> '+t.sol;done++;}
+    else{fb.innerHTML='<span class="bad">Неверно.</span> Правильный ответ: '+t.a+' '+t.u+'. '+t.sol;}
+    fb.classList.add('show');};
+   btns[1].onclick=function(){fb.innerHTML='<b>Решение.</b> '+t.sol;fb.classList.add('show');};
+   d.appendChild(x);});
+  var sc=document.createElement('div');sc.className='score';sc.innerHTML='Решено: <b>'+done+'</b> из '+TASKS.length;d.appendChild(sc);c.appendChild(d);}
+}
+render();
+</script></body></html>
